@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,8 +24,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,7 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.local.AppSettings
 import com.example.data.local.ThemeMode
-import com.example.ui.theme.TealPrimary
+import com.example.ui.components.GlassBackground
+import com.example.ui.components.GlassBrushes
+import com.example.ui.components.GlassCard
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -76,11 +77,13 @@ fun SettingsScreen(
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
 
+    GlassBackground {
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
+            Box(modifier = Modifier.background(GlassBrushes.HeaderGradient)) {
             TopAppBar(
                 title = {
                     Text(
@@ -103,9 +106,10 @@ fun SettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = TealPrimary
+                    containerColor = Color.Transparent
                 )
             )
+            }
         }
     ) { innerPadding ->
         Box(
@@ -123,10 +127,10 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Appearance / Theme
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                GlassCard(
+                    cornerRadius = 16.dp,
+                    elevation = 4.dp,
+                    highlightGlow = true
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
@@ -160,10 +164,10 @@ fun SettingsScreen(
                 }
 
                 // Precision & Math Settings
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                GlassCard(
+                    cornerRadius = 16.dp,
+                    elevation = 4.dp,
+                    highlightGlow = false
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -253,10 +257,10 @@ fun SettingsScreen(
                 }
 
                 // Interaction
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                GlassCard(
+                    cornerRadius = 16.dp,
+                    elevation = 4.dp,
+                    highlightGlow = false
                 ) {
                     Row(
                         modifier = Modifier
@@ -287,10 +291,10 @@ fun SettingsScreen(
                 }
 
                 // Data & Reset
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                GlassCard(
+                    cornerRadius = 16.dp,
+                    elevation = 4.dp,
+                    highlightGlow = false
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -332,6 +336,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
     }
 
     if (showClearHistoryDialog) {

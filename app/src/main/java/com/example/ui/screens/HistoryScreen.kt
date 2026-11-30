@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,8 +31,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -65,9 +64,12 @@ import com.example.data.local.CalculationHistoryEntity
 import com.example.data.local.HistoryEntity
 import com.example.domain.math.MathUnicode
 import com.example.domain.model.NumberSystem
+import com.example.ui.components.GlassBackground
+import com.example.ui.components.GlassBrushes
+import com.example.ui.components.GlassCard
 import com.example.ui.theme.FavoriteGold
 import com.example.ui.theme.MathTextStyles
-import com.example.ui.theme.TealPrimary
+import com.example.ui.theme.NeonCyanSoft
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -95,11 +97,12 @@ fun HistoryScreen(
 
     val hasAnyItems = if (historyTab == 0) allHistory.isNotEmpty() else allCalculations.isNotEmpty()
 
+    GlassBackground {
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
-            Column {
+            Column(modifier = Modifier.background(GlassBrushes.HeaderGradient)) {
                 TopAppBar(
                     title = {
                         Text(
@@ -136,20 +139,20 @@ fun HistoryScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = TealPrimary
+                        containerColor = Color.Transparent
                     )
                 )
 
                 TabRow(
                     selectedTabIndex = historyTab,
-                    containerColor = TealPrimary,
+                    containerColor = Color.Transparent,
                     contentColor = Color.White,
                     indicator = { tabPositions ->
                         if (historyTab in tabPositions.indices) {
                             TabRowDefaults.SecondaryIndicator(
                                 modifier = Modifier.tabIndicatorOffset(tabPositions[historyTab]),
                                 height = 3.dp,
-                                color = Color.White
+                                color = NeonCyanSoft
                             )
                         }
                     }
@@ -258,14 +261,13 @@ fun HistoryScreen(
                                 val src = NumberSystem.fromBase(entity.sourceBase)
                                 val tgt = NumberSystem.fromBase(entity.targetBase)
 
-                                Card(
+                                GlassCard(
                                     modifier = Modifier
-                                        .fillMaxWidth()
                                         .clip(RoundedCornerShape(16.dp))
                                         .clickable { onSelectHistoryItem(entity) },
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    cornerRadius = 16.dp,
+                                    elevation = 4.dp,
+                                    highlightGlow = false
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -340,14 +342,13 @@ fun HistoryScreen(
                                 val sys = NumberSystem.fromBase(entity.base)
                                 val expr = entity.operandsList().joinToString(" ${entity.operationSymbol} ")
 
-                                Card(
+                                GlassCard(
                                     modifier = Modifier
-                                        .fillMaxWidth()
                                         .clip(RoundedCornerShape(16.dp))
                                         .clickable { onSelectCalcItem(entity) },
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    cornerRadius = 16.dp,
+                                    elevation = 4.dp,
+                                    highlightGlow = false
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -408,6 +409,7 @@ fun HistoryScreen(
                 }
             }
         }
+    }
     }
 
     if (showClearDialog) {

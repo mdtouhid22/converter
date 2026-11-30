@@ -10,8 +10,10 @@ import com.example.data.local.HistoryEntity
 import com.example.data.local.SettingsDataStore
 import com.example.data.local.ThemeMode
 import com.example.data.repository.ConverterRepository
+import com.example.domain.math.AngleMode
 import com.example.domain.math.CalculatorEngine
 import com.example.domain.math.ConverterEngine
+import com.example.domain.math.ScientificCalculatorEngine
 import com.example.domain.model.CalcOperation
 import com.example.domain.model.CalculationResult
 import com.example.domain.model.ConversionResult
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 data class ConverterUiState(
     val inputText: String = "",
@@ -46,10 +49,27 @@ data class CalculatorUiState(
     val currentIsFavorite: Boolean = false
 )
 
+data class ScientificUiState(
+    val expression: String = "",
+    val lastEvaluatedExpression: String = "",
+    val displayResult: String = "0",
+    val fractionText: String? = null,
+    val showFraction: Boolean = false,
+    val angleMode: AngleMode = AngleMode.DEG,
+    val isShiftActive: Boolean = false,
+    val isAlphaActive: Boolean = false,
+    val memoryValue: Double = 0.0,
+    val hasMemory: Boolean = false,
+    val ansValue: Double = 0.0,
+    val errorMessage: String? = null,
+    val justEvaluated: Boolean = false
+)
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val engine = ConverterEngine()
     private val calculatorEngine = CalculatorEngine()
+    private val scientificEngine = ScientificCalculatorEngine()
     private val repository: ConverterRepository = run {
         val db = AppDatabase.getInstance(application)
         val settingsStore = SettingsDataStore(application)
@@ -61,6 +81,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _calcState = MutableStateFlow(CalculatorUiState())
     val calcState: StateFlow<CalculatorUiState> = _calcState.asStateFlow()
+
+    private val _scientificState = MutableStateFlow(ScientificUiState())
+    val scientificState: StateFlow<ScientificUiState> = _scientificState.asStateFlow()
 
     val settings: StateFlow<AppSettings> = repository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
@@ -435,5 +458,269 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetSettings() {
         viewModelScope.launch { repository.resetSettings() }
+    }
+
+    // --- FX-100MS Scientific Calculator Actions ---
+
+    fun toggleScientificShift() {
+        _scientificState.update {
+            it.copy(isShiftActive = !it.isShiftActive, isAlphaActive = false)
+        }
+    }
+
+    fun toggleScientificAlpha() {
+        _scientificState.update {
+            it.copy(isAlphaActive = !it.isAlphaActive, isShiftActive = false)
+        }
+    }
+
+    fun toggleScientificAngleMode() {
+        _scientificState.update { state ->
+            val nextMode = if (state.angleMode == AngleMode.DEG) AngleMode.RAD else AngleMode.DEG
+            state.copy(angleMode = nextMode, isShiftActive = false, isAlphaActive = false)
+        }
+    }
+
+    fun toggleScientificFractionDisplay() {
+        val state = _scientificState.value
+        if (state.fractionText != null) {
+            _scientificState.update {
+                it.copy(showFraction = !it.showFraction, isShiftActive = false, isAlphaActive = false)
+            }
+            return
+        }
+        if (state.expression.isNotBlank() && !state.justEvaluated) {
+            scientificEngine.evaluate(state.expression, state.angleMode, state.ansValue)
+                .onSuccess { res ->
+                    _scientificState.update {
+                        it.copy(
+                            lastEvaluatedExpression = state.expression,
+                            displayResult = res.formattedDecimal,
+                            fractionText = res.formattedFraction,
+                            showFraction = res.formattedFraction != null,
+                            ansValue = res.value,
+                            errorMessage = null,
+                            justEvaluated = true,
+                            isShiftActive = false,
+                            isAlphaActive = false
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _scientificState.update {
+                        it.copy(
+                            errorMessage = err.message ?: "Math ERROR",
+                            isShiftActive = false,
+                            isAlphaActive = false
+                        )
+                    }
+                }
+        } else {
+            _scientificState.update { it.copy(isShiftActive = false, isAlphaActive = false) }
+        }
+    }
+
+    fun appendScientificToken(
+        token: String,
+        continueWithAnsOnPostEval: Boolean = false
+    ) {
+        _scientificState.update { state ->
+            val baseExpr = if (state.justEvaluated) {
+                if (continueWithAnsOnPostEval) "Ans" else ""
+            } else {
+                state.expression
+            }
+            state.copy(
+                expression = baseExpr + token,
+                errorMessage = null,
+                justEvaluated = false,
+                isShiftActive = false,
+                isAlphaActive = false
+            )
+        }
+    }
+
+    fun appendScientificExp() {
+        _scientificState.update { state ->
+            val baseExpr = if (state.justEvaluated) "Ans" else state.expression
+            val lastChar = baseExpr.lastOrNull()
+            val tokenToAppend = if (lastChar != null && (lastChar.isDigit() || lastChar == '.')) {
+                "E"
+            } else if (baseExpr.endsWith("Ans") || lastChar == ')' || lastChar == 'π' || lastChar == 'e') {
+                "×10^"
+            } else {
+                "1E"
+            }
+            state.copy(
+                expression = baseExpr + tokenToAppend,
+                errorMessage = null,
+                justEvaluated = false,
+                isShiftActive = false,
+                isAlphaActive = false
+            )
+        }
+    }
+
+    fun deleteScientificToken() {
+        _scientificState.update { state ->
+            if (state.errorMessage != null) {
+                return@update state.copy(errorMessage = null, isShiftActive = false, isAlphaActive = false)
+            }
+            val expr = state.expression
+            if (expr.isEmpty()) {
+                return@update state.copy(
+                    displayResult = "0",
+                    fractionText = null,
+                    showFraction = false,
+                    justEvaluated = false,
+                    isShiftActive = false,
+                    isAlphaActive = false
+                )
+            }
+            val multiTokens = listOf(
+                "sinh⁻¹(", "cosh⁻¹(", "tanh⁻¹(",
+                "sin⁻¹(", "cos⁻¹(", "tan⁻¹(",
+                "sinh(", "cosh(", "tanh(",
+                "sin(", "cos(", "tan(",
+                "log(", "ln(",
+                "×10^", "10^(", "e^(",
+                "Ans", "⁻¹", "√("
+            )
+            val matched = multiTokens.firstOrNull { expr.endsWith(it) }
+            val trimmed = if (matched != null) {
+                expr.dropLast(matched.length)
+            } else {
+                expr.dropLast(1)
+            }
+            state.copy(
+                expression = trimmed,
+                justEvaluated = false,
+                errorMessage = null,
+                isShiftActive = false,
+                isAlphaActive = false
+            )
+        }
+    }
+
+    fun clearScientificAll() {
+        _scientificState.update { state ->
+            state.copy(
+                expression = "",
+                lastEvaluatedExpression = "",
+                displayResult = "0",
+                fractionText = null,
+                showFraction = false,
+                errorMessage = null,
+                justEvaluated = false,
+                isShiftActive = false,
+                isAlphaActive = false
+            )
+        }
+    }
+
+    fun evaluateScientific() {
+        val state = _scientificState.value
+        val targetExpr = state.expression.ifBlank {
+            if (state.justEvaluated) state.lastEvaluatedExpression else return
+        }
+        scientificEngine.evaluate(
+            expression = targetExpr,
+            angleMode = state.angleMode,
+            ansValue = state.ansValue
+        ).onSuccess { res ->
+            _scientificState.update {
+                it.copy(
+                    lastEvaluatedExpression = targetExpr,
+                    displayResult = res.formattedDecimal,
+                    fractionText = res.formattedFraction,
+                    showFraction = false,
+                    ansValue = res.value,
+                    errorMessage = null,
+                    justEvaluated = true,
+                    isShiftActive = false,
+                    isAlphaActive = false
+                )
+            }
+        }.onFailure { err ->
+            _scientificState.update {
+                it.copy(
+                    errorMessage = err.message ?: "Math ERROR",
+                    justEvaluated = false,
+                    isShiftActive = false,
+                    isAlphaActive = false
+                )
+            }
+        }
+    }
+
+    fun memoryClear() {
+        _scientificState.update {
+            it.copy(memoryValue = 0.0, hasMemory = false, isShiftActive = false)
+        }
+    }
+
+    fun memoryRecall() {
+        _scientificState.update { state ->
+            val memText = scientificEngine.formatDecimal(state.memoryValue)
+            val token = if (state.memoryValue < 0.0) "($memText)" else memText
+            val baseExpr = if (state.justEvaluated) "" else state.expression
+            state.copy(
+                expression = baseExpr + token,
+                errorMessage = null,
+                justEvaluated = false,
+                isShiftActive = false
+            )
+        }
+    }
+
+    fun memoryAdd() {
+        applyMemoryDelta(sign = 1.0)
+    }
+
+    fun memorySubtract() {
+        applyMemoryDelta(sign = -1.0)
+    }
+
+    private fun applyMemoryDelta(sign: Double) {
+        val state = _scientificState.value
+        val exprToEval = state.expression
+        if (exprToEval.isBlank() && state.justEvaluated) {
+            val updatedMem = state.memoryValue + sign * state.ansValue
+            _scientificState.update {
+                it.copy(
+                    memoryValue = updatedMem,
+                    hasMemory = abs(updatedMem) > 1e-15,
+                    isShiftActive = false
+                )
+            }
+            return
+        }
+        val target = exprToEval.ifBlank { "0" }
+        scientificEngine.evaluate(target, state.angleMode, state.ansValue)
+            .onSuccess { res ->
+                val updatedMem = state.memoryValue + sign * res.value
+                _scientificState.update {
+                    it.copy(
+                        lastEvaluatedExpression = target,
+                        displayResult = res.formattedDecimal,
+                        fractionText = res.formattedFraction,
+                        showFraction = false,
+                        ansValue = res.value,
+                        memoryValue = updatedMem,
+                        hasMemory = abs(updatedMem) > 1e-15,
+                        errorMessage = null,
+                        justEvaluated = true,
+                        isShiftActive = false
+                    )
+                }
+            }
+            .onFailure { err ->
+                _scientificState.update {
+                    it.copy(
+                        errorMessage = err.message ?: "Math ERROR",
+                        isShiftActive = false
+                    )
+                }
+            }
     }
 }

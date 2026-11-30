@@ -30,14 +30,20 @@ import com.example.ui.screens.CalculationExplanationScreen
 import com.example.ui.screens.ExplanationScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.LessonDetailScreen
+import com.example.ui.screens.ScientificCalculatorScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.WorkspaceScreen
 import com.example.ui.theme.ConverterTDTheme
 
 object Routes {
     const val HOME = "home"
+    const val WORKSPACE = "workspace"
+    const val LEARN = "learn"
     const val EXPLANATION = "explanation"
     const val CALCULATION_EXPLANATION = "calc_explanation"
+    const val SCIENTIFIC = "scientific"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
     const val LESSON = "lesson/{topicId}"
@@ -81,6 +87,7 @@ fun ConverterApp(viewModel: MainViewModel) {
     val navController = rememberNavController()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val calcState by viewModel.calcState.collectAsStateWithLifecycle()
+    val scientificState by viewModel.scientificState.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val allHistory by viewModel.allHistory.collectAsStateWithLifecycle()
     val recentHistory by viewModel.recentHistory.collectAsStateWithLifecycle()
@@ -115,12 +122,31 @@ fun ConverterApp(viewModel: MainViewModel) {
     ) {
         composable(Routes.HOME) {
             HomeScreen(
+                settings = settings,
+                onOpenConvert = {
+                    selectedTabIndex = 0
+                    navController.navigate(Routes.WORKSPACE)
+                },
+                onOpenCalculate = {
+                    selectedTabIndex = 1
+                    navController.navigate(Routes.WORKSPACE)
+                },
+                onOpenLearn = { navController.navigate(Routes.LEARN) },
+                onOpenScientific = { navController.navigate(Routes.SCIENTIFIC) },
+                onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) }
+            )
+        }
+
+        composable(Routes.WORKSPACE) {
+            WorkspaceScreen(
                 uiState = uiState,
                 calcState = calcState,
                 settings = settings,
                 recentHistory = recentHistory,
                 recentCalculations = recentCalculations,
                 selectedTabIndex = selectedTabIndex,
+                onBack = { navController.popBackStack() },
                 onTabSelected = { selectedTabIndex = it },
                 onInputChange = viewModel::onInputChange,
                 onClearInput = viewModel::clearInput,
@@ -144,7 +170,38 @@ fun ConverterApp(viewModel: MainViewModel) {
                 onLoadCalcHistoryItem = viewModel::loadFromCalcHistory,
                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onOpenLesson = { topicId -> navController.navigate(Routes.lesson(topicId)) }
+                onOpenLearn = { navController.navigate(Routes.LEARN) },
+                onOpenScientific = { navController.navigate(Routes.SCIENTIFIC) }
+            )
+        }
+
+        composable(Routes.LEARN) {
+            LearnScreen(
+                settings = settings,
+                onBack = { navController.popBackStack() },
+                onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                onTopicClick = { topic -> navController.navigate(Routes.lesson(topic.id)) }
+            )
+        }
+
+        composable(Routes.SCIENTIFIC) {
+            ScientificCalculatorScreen(
+                state = scientificState,
+                settings = settings,
+                onBack = { navController.popBackStack() },
+                onToggleShift = viewModel::toggleScientificShift,
+                onToggleAlpha = viewModel::toggleScientificAlpha,
+                onToggleAngleMode = viewModel::toggleScientificAngleMode,
+                onToggleFractionDisplay = viewModel::toggleScientificFractionDisplay,
+                onAppendToken = viewModel::appendScientificToken,
+                onAppendExp = viewModel::appendScientificExp,
+                onDelete = viewModel::deleteScientificToken,
+                onClearAll = viewModel::clearScientificAll,
+                onEvaluate = viewModel::evaluateScientific,
+                onMemoryClear = viewModel::memoryClear,
+                onMemoryRecall = viewModel::memoryRecall,
+                onMemoryAdd = viewModel::memoryAdd,
+                onMemorySubtract = viewModel::memorySubtract
             )
         }
 
@@ -174,7 +231,10 @@ fun ConverterApp(viewModel: MainViewModel) {
                 onSelectHistoryItem = { item ->
                     viewModel.loadFromHistory(item)
                     selectedTabIndex = 0
-                    navController.popBackStack(Routes.HOME, inclusive = false)
+                    navController.navigate(Routes.WORKSPACE) {
+                        popUpTo(Routes.HOME)
+                        launchSingleTop = true
+                    }
                 },
                 onToggleFavorite = viewModel::toggleHistoryFavorite,
                 onDeleteItem = viewModel::deleteHistoryItem,
@@ -182,7 +242,10 @@ fun ConverterApp(viewModel: MainViewModel) {
                 onSelectCalcItem = { item ->
                     viewModel.loadFromCalcHistory(item)
                     selectedTabIndex = 1
-                    navController.popBackStack(Routes.HOME, inclusive = false)
+                    navController.navigate(Routes.WORKSPACE) {
+                        popUpTo(Routes.HOME)
+                        launchSingleTop = true
+                    }
                 },
                 onToggleCalcFavorite = viewModel::toggleCalcHistoryFavorite,
                 onDeleteCalcItem = viewModel::deleteCalcHistoryItem,
@@ -214,7 +277,10 @@ fun ConverterApp(viewModel: MainViewModel) {
                 onTryInConverter = { input, source, target ->
                     viewModel.loadConversionAndConvert(input, source, target)
                     selectedTabIndex = 0
-                    navController.popBackStack(Routes.HOME, inclusive = false)
+                    navController.navigate(Routes.WORKSPACE) {
+                        popUpTo(Routes.HOME)
+                        launchSingleTop = true
+                    }
                 }
             )
         }

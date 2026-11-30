@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +24,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,9 +47,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.learn.LearnCurriculum
 import com.example.domain.model.NumberSystem
+import com.example.ui.components.GlassBackground
+import com.example.ui.components.GlassBrushes
+import com.example.ui.components.GlassCard
 import com.example.ui.theme.MathTextStyles
 import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.TealPrimary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,10 +62,12 @@ fun LessonDetailScreen(
 ) {
     val topic = remember(topicId) { LearnCurriculum.findTopic(topicId) }
 
+    GlassBackground {
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
+            Box(modifier = Modifier.background(GlassBrushes.HeaderGradient)) {
             TopAppBar(
                 title = {
                     Text(
@@ -87,9 +90,10 @@ fun LessonDetailScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = TealPrimary
+                    containerColor = Color.Transparent
                 )
             )
+            }
         }
     ) { innerPadding ->
         if (topic == null) {
@@ -119,10 +123,10 @@ fun LessonDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Definition Card
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                GlassCard(
+                    cornerRadius = 16.dp,
+                    elevation = 5.dp,
+                    highlightGlow = true
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Surface(
@@ -154,10 +158,10 @@ fun LessonDetailScreen(
                 }
 
                 // Important Rules Card
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                GlassCard(
+                    cornerRadius = 16.dp,
+                    elevation = 4.dp,
+                    highlightGlow = false
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -190,10 +194,10 @@ fun LessonDetailScreen(
 
                 // Worked Examples
                 topic.examples.forEach { example ->
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    GlassCard(
+                        cornerRadius = 16.dp,
+                        elevation = 4.dp,
+                        highlightGlow = false
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -247,12 +251,10 @@ fun LessonDetailScreen(
                 topic.practiceProblems.forEach { problem ->
                     var showAnswer by remember(problem.question) { mutableStateOf(false) }
 
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+                    GlassCard(
+                        cornerRadius = 16.dp,
+                        elevation = 5.dp,
+                        highlightGlow = true
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -339,5 +341,6 @@ fun LessonDetailScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
     }
 }

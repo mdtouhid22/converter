@@ -10,6 +10,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +57,13 @@ import com.example.domain.model.CalculationResult
 import com.example.domain.model.ConversionExplanation
 import com.example.domain.model.ConversionResult
 import com.example.domain.model.NumberSystem
+import com.example.ui.theme.LightGlassSurface
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.NavyDeep
+import com.example.ui.theme.NavyGlassSurface
+import com.example.ui.theme.NavyMid
+import com.example.ui.theme.NeonCyan
+import com.example.ui.theme.TealPrimary
 
 object AppActions {
     fun performHaptic(view: View, enabled: Boolean) {
@@ -136,7 +147,8 @@ fun NumberSystemDropdown(
     selected: NumberSystem,
     onSelected: (NumberSystem) -> Unit,
     modifier: Modifier = Modifier,
-    testTag: String
+    testTag: String,
+    showLabel: Boolean = true
 ) {
     var expanded by remember { mutableStateOf(false) }
     val rotation by animateFloatAsState(
@@ -145,51 +157,103 @@ fun NumberSystemDropdown(
         label = "dropdown_arrow_rotation"
     )
 
+    val isDark = LocalIsDarkTheme.current
+    val shape = RoundedCornerShape(14.dp)
+    val glassBg = Brush.verticalGradient(
+        colors = listOf(
+            com.example.ui.theme.FrostedIcyTop,
+            com.example.ui.theme.FrostedIcyBottom
+        )
+    )
+    val borderColor = if (expanded) {
+        NeonCyan
+    } else if (isDark) {
+        NeonCyan.copy(alpha = 0.72f)
+    } else {
+        TealPrimary.copy(alpha = 0.50f)
+    }
+
+    val badgeColors = when (selected) {
+        NumberSystem.BINARY -> listOf(Color(0xFF009B72), Color(0xFF00C997))
+        NumberSystem.DECIMAL -> listOf(Color(0xFF008F83), Color(0xFF06B6D4))
+        NumberSystem.OCTAL -> listOf(Color(0xFF0284C7), Color(0xFF38BDF8))
+        NumberSystem.HEXADECIMAL -> listOf(Color(0xFF6366F1), Color(0xFF8B5CF6))
+    }
+
     Box(modifier = modifier) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .heightIn(min = if (showLabel) 54.dp else 48.dp)
+                .shadow(
+                    elevation = 6.dp,
+                    shape = shape,
+                    ambientColor = if (isDark) NeonCyan.copy(alpha = 0.28f) else NavyDeep.copy(alpha = 0.14f),
+                    spotColor = if (isDark) NeonCyan.copy(alpha = 0.28f) else NavyDeep.copy(alpha = 0.14f)
+                )
+                .clip(shape)
+                .background(glassBg)
+                .border(BorderStroke(if (expanded) 1.8.dp else 1.2.dp, borderColor), shape)
                 .clickable { expanded = true }
                 .testTag(testTag),
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(
-                width = if (expanded) 2.dp else 1.5.dp,
-                color = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-            ),
-            tonalElevation = 1.dp
+            shape = shape,
+            color = Color.Transparent
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = selected.displayName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Brush.linearGradient(badgeColors)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = when (selected) {
+                                NumberSystem.BINARY -> "01"
+                                NumberSystem.DECIMAL -> "10"
+                                NumberSystem.OCTAL -> "08"
+                                NumberSystem.HEXADECIMAL -> "0x"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (showLabel) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF475569)
+                            )
+                        }
+                        Text(
+                            text = selected.displayName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0B172A),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = "Select $label number system",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = Color(0xFF0F2942),
                     modifier = Modifier
-                        .size(22.dp)
+                        .size(20.dp)
                         .rotate(rotation)
                 )
             }
@@ -265,12 +329,12 @@ fun AboutAppDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    text = "• Arbitrary-precision integer and fractional arithmetic across Binary (Base 2), Octal (Base 8), Decimal (Base 10), and Hexadecimal (Base 16).\n• Dynamic step-by-step explanations for all 12 conversion paths.\n• Built-in Learn curriculum with worked examples and practice problems.",
+                    text = "• Arbitrary-precision integer and fractional arithmetic across Binary (Base 2), Octal (Base 8), Decimal (Base 10), and Hexadecimal (Base 16).\n• Number System Calculator (+ and −) with carry & borrow explanations.\n• FX-100MS style Scientific Calculator with trig, hyperbolic, logs, roots, fractions & memory.\n• Built-in Learn curriculum with worked examples and practice problems.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Version 1.0 • 100% Offline",
+                    text = "Converter TD • 100% Offline",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )

@@ -18,7 +18,7 @@ enum class ThemeMode(val label: String) {
 }
 
 data class AppSettings(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.DARK,
     val decimalPrecision: Int = 8,
     val maxFractionDigits: Int = 12,
     val hapticFeedbackEnabled: Boolean = true
@@ -35,8 +35,8 @@ class SettingsDataStore(private val context: Context) {
     }
 
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
-        val themeName = prefs[Keys.THEME_MODE] ?: ThemeMode.SYSTEM.name
-        val themeMode = runCatching { ThemeMode.valueOf(themeName) }.getOrDefault(ThemeMode.SYSTEM)
+        val themeName = prefs[Keys.THEME_MODE] ?: ThemeMode.DARK.name
+        val themeMode = runCatching { ThemeMode.valueOf(themeName) }.getOrDefault(ThemeMode.DARK)
         val decimalPrecision = (prefs[Keys.DECIMAL_PRECISION] ?: 8).coerceIn(2, 16)
         val maxFractionDigits = (prefs[Keys.MAX_FRACTION_DIGITS] ?: 12).coerceIn(4, 32)
         val haptic = prefs[Keys.HAPTIC_FEEDBACK] ?: true
