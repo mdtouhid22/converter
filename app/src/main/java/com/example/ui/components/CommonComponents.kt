@@ -48,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.domain.math.MathUnicode
+import com.example.domain.model.CalculationExplanation
+import com.example.domain.model.CalculationResult
 import com.example.domain.model.ConversionExplanation
 import com.example.domain.model.ConversionResult
 import com.example.domain.model.NumberSystem
@@ -100,6 +102,31 @@ object AppActions {
         appendLine("Final Answer: ${explanation.finalAnswer}")
         appendLine(explanation.verificationNote)
         explanation.precisionNotice?.let { appendLine("Note: $it") }
+    }
+
+    fun formatCalculationForShare(result: CalculationResult): String = buildString {
+        appendLine("Converter TD — ${result.numberSystem.displayName} ${result.operation.displayName}")
+        appendLine(result.explanation.solvedExpression)
+        appendLine("Method: ${result.explanation.methodTitle}")
+    }
+
+    fun formatCalcExplanationForShare(explanation: CalculationExplanation): String = buildString {
+        appendLine("Converter TD — Calculation Explanation")
+        appendLine(explanation.problemExpression)
+        appendLine("Method: ${explanation.methodTitle}")
+        appendLine()
+        appendLine(explanation.introduction)
+        appendLine()
+        for (step in explanation.steps) {
+            appendLine("Step ${step.stepNumber}: ${step.title}")
+            step.formula?.let { appendLine("Formula: $it") }
+            appendLine(step.description)
+            step.calculationLines.forEach { appendLine("  $it") }
+            step.resultHighlight?.let { appendLine("Result: $it") }
+            appendLine()
+        }
+        appendLine("Final Answer: ${explanation.finalAnswer}")
+        appendLine(explanation.verificationNote)
     }
 }
 

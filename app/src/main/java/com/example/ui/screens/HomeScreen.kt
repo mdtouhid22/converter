@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Exposure
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
@@ -116,10 +117,13 @@ import androidx.compose.ui.unit.dp
 import com.example.data.learn.LearnCurriculum
 import com.example.data.learn.LearnTopic
 import com.example.data.local.AppSettings
+import com.example.data.local.CalculationHistoryEntity
 import com.example.data.local.HistoryEntity
 import com.example.domain.math.MathUnicode
+import com.example.domain.model.CalcOperation
 import com.example.domain.model.ConversionResult
 import com.example.domain.model.NumberSystem
+import com.example.ui.CalculatorUiState
 import com.example.ui.ConverterUiState
 import com.example.ui.components.AboutAppDialog
 import com.example.ui.components.AppActions
@@ -138,8 +142,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun HomeScreen(
     uiState: ConverterUiState,
+    calcState: CalculatorUiState,
     settings: AppSettings,
     recentHistory: List<HistoryEntity>,
+    recentCalculations: List<CalculationHistoryEntity>,
     selectedTabIndex: Int,
     onTabSelected: (Int) -> Unit,
     onInputChange: (String) -> Unit,
@@ -152,6 +158,16 @@ fun HomeScreen(
     onToggleFavorite: () -> Unit,
     onOpenExplanation: () -> Unit,
     onLoadHistoryItem: (HistoryEntity) -> Unit,
+    onCalcSystemSelected: (NumberSystem) -> Unit,
+    onCalcOperationSelected: (CalcOperation) -> Unit,
+    onCalcOperandChange: (Int, String) -> Unit,
+    onAddCalcOperand: () -> Unit,
+    onRemoveCalcOperand: (Int) -> Unit,
+    onClearCalcInputs: () -> Unit,
+    onCalculate: () -> Unit,
+    onToggleCalcFavorite: () -> Unit,
+    onOpenCalcExplanation: () -> Unit,
+    onLoadCalcHistoryItem: (CalculationHistoryEntity) -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLesson: (String) -> Unit
@@ -193,11 +209,13 @@ fun HomeScreen(
                         IconButton(
                             onClick = {
                                 AppActions.performHaptic(view, settings.hapticFeedbackEnabled)
-                                val currentResult = uiState.currentResult
-                                val shareBody = if (currentResult != null) {
-                                    AppActions.formatResultForShare(currentResult)
-                                } else {
-                                    "Check out Converter TD — an offline Number System Converter with step-by-step math explanations for Binary, Decimal, Octal, and Hexadecimal!"
+                                val shareBody = when {
+                                    selectedTabIndex == 1 && calcState.currentResult != null ->
+                                        AppActions.formatCalculationForShare(calcState.currentResult)
+                                    uiState.currentResult != null ->
+                                        AppActions.formatResultForShare(uiState.currentResult)
+                                    else ->
+                                        "Check out Converter TD — an offline Number System Converter & Calculator with step-by-step math explanations for Binary, Decimal, Octal, and Hexadecimal!"
                                 }
                                 AppActions.shareText(context, "Converter TD", shareBody)
                             },
@@ -298,16 +316,19 @@ fun HomeScreen(
                         text = {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Calculate,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(17.dp),
                                     tint = if (selectedTabIndex == 0) Color.White else Color.White.copy(alpha = 0.72f)
                                 )
                                 Text(
                                     text = "CONVERT",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (selectedTabIndex == 0) FontWeight.Bold else FontWeight.Medium,
                                     color = if (selectedTabIndex == 0) Color.White else Color.White.copy(alpha = 0.72f)
                                 )
@@ -320,22 +341,54 @@ fun HomeScreen(
                             AppActions.performHaptic(view, settings.hapticFeedbackEnabled)
                             onTabSelected(1)
                         },
+                        modifier = Modifier.testTag("tab_calculate"),
+                        text = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Exposure,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(17.dp),
+                                    tint = if (selectedTabIndex == 1) Color.White else Color.White.copy(alpha = 0.72f)
+                                )
+                                Text(
+                                    text = "CALCULATE",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (selectedTabIndex == 1) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selectedTabIndex == 1) Color.White else Color.White.copy(alpha = 0.72f)
+                                )
+                            }
+                        }
+                    )
+                    Tab(
+                        selected = selectedTabIndex == 2,
+                        onClick = {
+                            AppActions.performHaptic(view, settings.hapticFeedbackEnabled)
+                            onTabSelected(2)
+                        },
                         modifier = Modifier.testTag("tab_learn"),
                         text = {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.School,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = if (selectedTabIndex == 1) Color.White else Color.White.copy(alpha = 0.72f)
+                                    modifier = Modifier.size(17.dp),
+                                    tint = if (selectedTabIndex == 2) Color.White else Color.White.copy(alpha = 0.72f)
                                 )
                                 Text(
                                     text = "LEARN",
-                                    fontWeight = if (selectedTabIndex == 1) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selectedTabIndex == 1) Color.White else Color.White.copy(alpha = 0.72f)
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (selectedTabIndex == 2) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selectedTabIndex == 2) Color.White else Color.White.copy(alpha = 0.72f)
                                 )
                             }
                         }
@@ -354,8 +407,8 @@ fun HomeScreen(
                 .padding(innerPadding),
             label = "home_tab_transition"
         ) { tabIndex ->
-            if (tabIndex == 0) {
-                ConvertTabContent(
+            when (tabIndex) {
+                0 -> ConvertTabContent(
                     uiState = uiState,
                     settings = settings,
                     recentHistory = recentHistory,
@@ -377,8 +430,29 @@ fun HomeScreen(
                         }
                     }
                 )
-            } else {
-                LearnTabContent(
+                1 -> CalculateTabContent(
+                    calcState = calcState,
+                    settings = settings,
+                    recentCalculations = recentCalculations,
+                    onSystemSelected = onCalcSystemSelected,
+                    onOperationSelected = onCalcOperationSelected,
+                    onOperandChange = onCalcOperandChange,
+                    onAddOperand = onAddCalcOperand,
+                    onRemoveOperand = onRemoveCalcOperand,
+                    onClearAllInputs = onClearCalcInputs,
+                    onCalculate = onCalculate,
+                    onToggleFavorite = onToggleCalcFavorite,
+                    onOpenExplanation = onOpenCalcExplanation,
+                    onLoadCalcHistoryItem = onLoadCalcHistoryItem,
+                    onOpenHistory = onOpenHistory,
+                    onShowSnackbar = { msg ->
+                        coroutineScope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar(msg)
+                        }
+                    }
+                )
+                else -> LearnTabContent(
                     topics = LearnCurriculum.topics,
                     onTopicClick = { onOpenLesson(it.id) }
                 )

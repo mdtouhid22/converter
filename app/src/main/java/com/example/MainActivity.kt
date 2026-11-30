@@ -26,6 +26,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.data.local.ThemeMode
 import com.example.ui.MainViewModel
+import com.example.ui.screens.CalculationExplanationScreen
 import com.example.ui.screens.ExplanationScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
@@ -36,6 +37,7 @@ import com.example.ui.theme.ConverterTDTheme
 object Routes {
     const val HOME = "home"
     const val EXPLANATION = "explanation"
+    const val CALCULATION_EXPLANATION = "calc_explanation"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
     const val LESSON = "lesson/{topicId}"
@@ -78,10 +80,14 @@ class MainActivity : ComponentActivity() {
 fun ConverterApp(viewModel: MainViewModel) {
     val navController = rememberNavController()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val calcState by viewModel.calcState.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val allHistory by viewModel.allHistory.collectAsStateWithLifecycle()
     val recentHistory by viewModel.recentHistory.collectAsStateWithLifecycle()
     val favoriteHistory by viewModel.favoriteHistory.collectAsStateWithLifecycle()
+    val allCalculations by viewModel.allCalculations.collectAsStateWithLifecycle()
+    val recentCalculations by viewModel.recentCalculations.collectAsStateWithLifecycle()
+    val favoriteCalculations by viewModel.favoriteCalculations.collectAsStateWithLifecycle()
 
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
 
@@ -110,8 +116,10 @@ fun ConverterApp(viewModel: MainViewModel) {
         composable(Routes.HOME) {
             HomeScreen(
                 uiState = uiState,
+                calcState = calcState,
                 settings = settings,
                 recentHistory = recentHistory,
+                recentCalculations = recentCalculations,
                 selectedTabIndex = selectedTabIndex,
                 onTabSelected = { selectedTabIndex = it },
                 onInputChange = viewModel::onInputChange,
@@ -124,6 +132,16 @@ fun ConverterApp(viewModel: MainViewModel) {
                 onToggleFavorite = viewModel::toggleCurrentFavorite,
                 onOpenExplanation = { navController.navigate(Routes.EXPLANATION) },
                 onLoadHistoryItem = viewModel::loadFromHistory,
+                onCalcSystemSelected = viewModel::onCalcSystemSelected,
+                onCalcOperationSelected = viewModel::onCalcOperationSelected,
+                onCalcOperandChange = viewModel::onCalcOperandChange,
+                onAddCalcOperand = viewModel::addCalcOperand,
+                onRemoveCalcOperand = viewModel::removeCalcOperand,
+                onClearCalcInputs = viewModel::clearCalcInputs,
+                onCalculate = viewModel::calculate,
+                onToggleCalcFavorite = viewModel::toggleCurrentCalcFavorite,
+                onOpenCalcExplanation = { navController.navigate(Routes.CALCULATION_EXPLANATION) },
+                onLoadCalcHistoryItem = viewModel::loadFromCalcHistory,
                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenLesson = { topicId -> navController.navigate(Routes.lesson(topicId)) }
@@ -138,10 +156,20 @@ fun ConverterApp(viewModel: MainViewModel) {
             )
         }
 
+        composable(Routes.CALCULATION_EXPLANATION) {
+            CalculationExplanationScreen(
+                result = calcState.currentResult,
+                onBack = { navController.popBackStack() },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) }
+            )
+        }
+
         composable(Routes.HISTORY) {
             HistoryScreen(
                 allHistory = allHistory,
                 favoriteHistory = favoriteHistory,
+                allCalculations = allCalculations,
+                favoriteCalculations = favoriteCalculations,
                 onBack = { navController.popBackStack() },
                 onSelectHistoryItem = { item ->
                     viewModel.loadFromHistory(item)
@@ -150,7 +178,15 @@ fun ConverterApp(viewModel: MainViewModel) {
                 },
                 onToggleFavorite = viewModel::toggleHistoryFavorite,
                 onDeleteItem = viewModel::deleteHistoryItem,
-                onClearAll = viewModel::clearHistory
+                onClearAll = viewModel::clearHistory,
+                onSelectCalcItem = { item ->
+                    viewModel.loadFromCalcHistory(item)
+                    selectedTabIndex = 1
+                    navController.popBackStack(Routes.HOME, inclusive = false)
+                },
+                onToggleCalcFavorite = viewModel::toggleCalcHistoryFavorite,
+                onDeleteCalcItem = viewModel::deleteCalcHistoryItem,
+                onClearAllCalculations = viewModel::clearCalcHistory
             )
         }
 
